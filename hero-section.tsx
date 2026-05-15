@@ -35,13 +35,44 @@ export default function Component() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button
-                size="lg"
-                className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-8 py-6 text-lg rounded-full group"
-              >
-                开始寻找
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Button>
+              <Dialog.Root>
+                <Dialog.Trigger asChild>
+                  <Button
+                    size="lg"
+                    className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-8 py-6 text-lg rounded-full group"
+                  >
+                    开始寻找
+                    <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+                  <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[748px] w-[80vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-white/15 bg-black shadow-2xl focus:outline-none">
+                    <Dialog.Title className="sr-only">AI智能选车助手</Dialog.Title>
+                    <Dialog.Description className="sr-only">
+                      使用聊天助手寻找适合您的新能源车。
+                    </Dialog.Description>
+                    <div className="flex h-12 shrink-0 items-center justify-end border-b border-white/10 bg-zinc-950 px-3">
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          aria-label="关闭"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black text-white transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-green-400"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      </Dialog.Close>
+                    </div>
+                    <iframe
+                      src="https://udify.app/chatbot/NtTwsyzIOlYqYG4p"
+                      style={{ width: "100%", height: "100%", minHeight: "700px" }}
+                      frameBorder="0"
+                      allow="microphone"
+                      title="AI智能选车助手"
+                    />
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
 
               <Button
                 variant="outline"

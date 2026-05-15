@@ -1,6 +1,9 @@
 import { PulsingBorder } from "@paper-design/shaders-react"
+import type { ComponentPropsWithoutRef } from "react"
 
-export default function PulsingBorderShader(props) {
+type PulsingBorderShaderProps = ComponentPropsWithoutRef<typeof PulsingBorder>
+
+export default function PulsingBorderShader(props: PulsingBorderShaderProps) {
   return (
     <PulsingBorder
       colors={["#10B981", "#06B6D4", "#3B82F6", "#8B5CF6"]}
@@ -10,7 +13,7 @@ export default function PulsingBorderShader(props) {
       thickness={0.05}
       softness={0.1}
       intensity={1}
-      spotsPerColor={5}
+      spots={5}
       spotSize={0.1}
       pulse={0.2}
       smoke={0.5}
