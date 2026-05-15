@@ -7,13 +7,13 @@ import { ArrowRight, X, Zap } from "lucide-react"
 
 export default function Component() {
   return (
-    <div className="min-h-screen bg-black text-white overflow-hidden">
+    <div className="bg-black text-white overflow-hidden">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 via-black to-blue-900/20" />
 
       {/* Hero content */}
-      <div className="relative z-10 container mx-auto px-4 py-20">
-        <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[80vh]">
+      <div className="relative z-10 container mx-auto px-4 py-16">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left side - Text content */}
           <div className="space-y-8 lg:pr-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-green-500/30 bg-green-500/10 text-green-300 text-sm">

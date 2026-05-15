@@ -1,0 +1,3 @@
+-- Existing tables (ev_models, favorites) are already in the database.
+-- The Drizzle schema in lib/db/schema.ts reflects these tables for type-safe queries.
+-- No migration needed for existing tables.
