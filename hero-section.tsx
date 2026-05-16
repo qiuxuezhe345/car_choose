@@ -6,17 +6,18 @@ import PulsingBorderShader from "./components/pulsing-border-shader"
 import * as Dialog from "@radix-ui/react-dialog"
 import { ArrowRight, X, Zap } from "lucide-react"
 import DynamicForm from "./components/dynamic-form"
-import ChatPlaceholder from "./components/chat-placeholder"
+import ChatPage from "./components/chat-page"
 
 type DialogStep = "form" | "chat"
 
 export default function Component() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<DialogStep>("form")
+  const [formValues, setFormValues] = useState<Record<string, string>>({})
 
   const handleFormComplete = useCallback(
     (values: Record<string, string>) => {
-      console.log("购车需求:", values)
+      setFormValues(values)
       setStep("chat")
     },
     []
@@ -73,7 +74,7 @@ export default function Component() {
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
-                  <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[600px] w-[80vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-2xl focus:outline-none">
+                  <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[80vh] min-h-[80vh] w-[80vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-2xl focus:outline-none">
                     <Dialog.Title className="sr-only">AI智能选车助手</Dialog.Title>
                     <Dialog.Description className="sr-only">
                       使用聊天助手寻找适合您的新能源车。
@@ -93,7 +94,7 @@ export default function Component() {
                       {step === "form" && (
                         <DynamicForm onComplete={handleFormComplete} />
                       )}
-                      {step === "chat" && <ChatPlaceholder />}
+                      {step === "chat" && <ChatPage formValues={formValues} />}
                     </div>
                   </Dialog.Content>
                 </Dialog.Portal>

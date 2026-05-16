@@ -32,7 +32,7 @@ interface PageResponse {
   totalPages: number;
 }
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 20;
 
 function bodyTypeLabel(type: string) {
   if (!type) return "";
