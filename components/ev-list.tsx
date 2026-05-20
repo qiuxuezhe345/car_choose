@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface EvModel {
   id: string;
@@ -26,6 +34,7 @@ interface EvModel {
 
 interface PageResponse {
   data: EvModel[];
+  brands: string[];
   total: number;
   page: number;
   pageSize: number;
@@ -33,6 +42,15 @@ interface PageResponse {
 }
 
 const PAGE_SIZE = 20;
+const ALL_BRANDS_VALUE = "__all_brands__";
+const ALL_PRICES_VALUE = "__all_prices__";
+const PRICE_RANGES = [
+  { label: "10 万以下", min: "", max: "10" },
+  { label: "10-20 万", min: "10", max: "20" },
+  { label: "20-30 万", min: "20", max: "30" },
+  { label: "30-50 万", min: "30", max: "50" },
+  { label: "50 万以上", min: "50", max: "" },
+];
 
 function bodyTypeLabel(type: string) {
   if (!type) return "";
@@ -71,12 +89,32 @@ export default function EvList() {
   const [pageRes, setPageRes] = useState<PageResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState(ALL_BRANDS_VALUE);
+  const [selectedPriceRange, setSelectedPriceRange] = useState(ALL_PRICES_VALUE);
 
   const fetchPage = useCallback(async (page: number) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/ev-models?page=${page}&pageSize=${PAGE_SIZE}`);
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(PAGE_SIZE),
+      });
+      const priceRange = PRICE_RANGES.find((item) => item.label === selectedPriceRange);
+
+      if (selectedBrand !== ALL_BRANDS_VALUE) {
+        params.set("brand", selectedBrand);
+      }
+
+      if (priceRange?.min) {
+        params.set("minPrice", priceRange.min);
+      }
+
+      if (priceRange?.max) {
+        params.set("maxPrice", priceRange.max);
+      }
+
+      const res = await fetch(`/api/ev-models?${params.toString()}`);
       if (!res.ok) throw new Error("请求失败");
       const json: PageResponse = await res.json();
       setPageRes(json);
@@ -85,7 +123,7 @@ export default function EvList() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedBrand, selectedPriceRange]);
 
   useEffect(() => {
     fetchPage(1);
@@ -107,7 +145,7 @@ export default function EvList() {
     );
   }
 
-  if (!pageRes || pageRes.data.length === 0) {
+  if (!pageRes) {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
         <p className="text-gray-400 text-lg">暂无数据</p>
@@ -115,7 +153,7 @@ export default function EvList() {
     );
   }
 
-  const { data: models, page, totalPages } = pageRes;
+  const { data: models, brands, page, totalPages, total } = pageRes;
 
   return (
     <section className="bg-black text-white" id="list">
@@ -127,6 +165,63 @@ export default function EvList() {
           浏览全网热门新能源车型，找到属于你的理想座驾
         </p>
 
+        <div className="mb-8 rounded-2xl border border-white/10 bg-zinc-950/80 p-4 shadow-lg shadow-green-500/5">
+          <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+            <div className="space-y-2">
+              <label className="text-sm text-gray-400">品牌</label>
+              <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                <SelectTrigger className="border-white/10 bg-black text-white focus:ring-green-500/30">
+                  <SelectValue placeholder="选择品牌" />
+                </SelectTrigger>
+                <SelectContent className="border-white/10 bg-zinc-950 text-white">
+                  <SelectItem value={ALL_BRANDS_VALUE}>全部品牌</SelectItem>
+                  {brands.map((brand) => (
+                    <SelectItem key={brand} value={brand}>
+                      {brand}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm text-gray-400">价位</label>
+              <Select value={selectedPriceRange} onValueChange={setSelectedPriceRange}>
+                <SelectTrigger className="border-white/10 bg-black text-white focus:ring-green-500/30">
+                  <SelectValue placeholder="选择价位" />
+                </SelectTrigger>
+                <SelectContent className="border-white/10 bg-zinc-950 text-white">
+                  <SelectItem value={ALL_PRICES_VALUE}>全部价位</SelectItem>
+                  {PRICE_RANGES.map((range) => (
+                    <SelectItem key={range.label} value={range.label}>
+                      {range.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="border-white/10 bg-transparent text-white hover:bg-white/10"
+              onClick={() => {
+                setSelectedBrand(ALL_BRANDS_VALUE);
+                setSelectedPriceRange(ALL_PRICES_VALUE);
+              }}
+              disabled={selectedBrand === ALL_BRANDS_VALUE && selectedPriceRange === ALL_PRICES_VALUE}
+            >
+              重置筛选
+            </Button>
+          </div>
+          <p className="mt-3 text-sm text-gray-500">共找到 {total} 款车型</p>
+        </div>
+
+        {models.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-zinc-950 py-20 text-center">
+            <p className="text-gray-400 text-lg">暂无符合条件的车型</p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
           {models.map((item) => (
             <a
@@ -175,6 +270,7 @@ export default function EvList() {
             </a>
           ))}
         </div>
+        )}
 
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-3 mt-12 pb-16">
