@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getSession } from "@/lib/auth"
 
 export async function GET(request: NextRequest) {
+  const session = await getSession()
+  if (!session) {
+    return NextResponse.json(
+      { error: "请先登录后再使用 AI 选车助手" },
+      { status: 401 }
+    )
+  }
+
   const apiKey = process.env.DIFY_EV_AGENT
   if (!apiKey) {
     return NextResponse.json(
@@ -9,19 +18,9 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const searchParams = request.nextUrl.searchParams
-  const user = searchParams.get("user")
-
-  if (!user) {
-    return NextResponse.json(
-      { error: "Missing user parameter" },
-      { status: 400 }
-    )
-  }
-
   try {
     const res = await fetch(
-      `https://api.dify.ai/v1/parameters?user=${encodeURIComponent(user)}`,
+      `https://api.dify.ai/v1/parameters?user=${encodeURIComponent(session.email)}`,
       {
         headers: {
           Authorization: `Bearer ${apiKey}`,

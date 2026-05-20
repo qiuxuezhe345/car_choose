@@ -4,16 +4,18 @@ import { useCallback, useState } from "react"
 import { Button } from "@/components/ui/button"
 import PulsingBorderShader from "./components/pulsing-border-shader"
 import * as Dialog from "@radix-ui/react-dialog"
-import { ArrowRight, X, Zap } from "lucide-react"
+import { ArrowRight, LogOut, X, Zap } from "lucide-react"
 import DynamicForm from "./components/dynamic-form"
 import ChatPage from "./components/chat-page"
+import LoginForm from "./components/login-form"
 
-type DialogStep = "form" | "chat"
+type DialogStep = "login" | "form" | "chat"
 
 export default function Component() {
   const [open, setOpen] = useState(false)
-  const [step, setStep] = useState<DialogStep>("form")
+  const [step, setStep] = useState<DialogStep>("login")
   const [formValues, setFormValues] = useState<Record<string, string>>({})
+  const [userEmail, setUserEmail] = useState<string | null>(null)
 
   const handleFormComplete = useCallback(
     (values: Record<string, string>) => {
@@ -27,11 +29,40 @@ export default function Component() {
     (isOpen: boolean) => {
       setOpen(isOpen)
       if (!isOpen) {
-        setStep("form")
+        setStep(userEmail ? "form" : "login")
       }
     },
-    []
+    [userEmail]
   )
+
+  const handleTriggerClick = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me")
+      const data = await res.json().catch(() => null)
+      if (res.ok && data?.user?.email) {
+        setUserEmail(data.user.email)
+        setStep("form")
+      } else {
+        setUserEmail(null)
+        setStep("login")
+      }
+    } catch {
+      setUserEmail(null)
+      setStep("login")
+    }
+  }, [])
+
+  const handleLoginSuccess = useCallback((email: string) => {
+    setUserEmail(email)
+    setStep("form")
+  }, [])
+
+  const handleLogout = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" })
+    setUserEmail(null)
+    setStep("login")
+    setFormValues({})
+  }, [])
 
   return (
     <div className="bg-black text-white overflow-hidden">
@@ -66,6 +97,7 @@ export default function Component() {
                 <Dialog.Trigger asChild>
                   <Button
                     size="lg"
+                    onClick={handleTriggerClick}
                     className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-8 py-6 text-lg rounded-full group"
                   >
                     开始寻找
@@ -79,7 +111,21 @@ export default function Component() {
                     <Dialog.Description className="sr-only">
                       使用聊天助手寻找适合您的新能源车。
                     </Dialog.Description>
-                    <div className="flex items-center justify-end border-b border-white/10 bg-zinc-900 px-4 py-2">
+                    <div className="flex items-center justify-between border-b border-white/10 bg-zinc-900 px-4 py-2">
+                      <div className="max-w-[60%] truncate text-sm text-gray-400">
+                        {userEmail ? `已登录：${userEmail}` : "请先登录"}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {userEmail && (
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="inline-flex h-8 items-center gap-1 rounded-full border border-white/15 bg-black px-3 text-xs text-white transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-green-400"
+                          >
+                            <LogOut className="h-3.5 w-3.5" />
+                            退出
+                          </button>
+                        )}
                       <Dialog.Close asChild>
                         <button
                           type="button"
@@ -89,8 +135,12 @@ export default function Component() {
                           <X className="h-5 w-5" />
                         </button>
                       </Dialog.Close>
+                      </div>
                     </div>
                     <div className="flex-1 overflow-y-auto p-6">
+                      {step === "login" && (
+                        <LoginForm onSuccess={handleLoginSuccess} />
+                      )}
                       {step === "form" && (
                         <DynamicForm onComplete={handleFormComplete} />
                       )}

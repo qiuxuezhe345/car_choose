@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getSession } from "@/lib/auth"
 
 export async function POST(request: NextRequest) {
+  const session = await getSession()
+  if (!session) {
+    return NextResponse.json(
+      { error: "请先登录后再使用 AI 选车助手" },
+      { status: 401 }
+    )
+  }
+
   const apiKey = process.env.DIFY_EV_AGENT
   if (!apiKey) {
     return NextResponse.json(
@@ -11,7 +20,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { query, conversation_id, inputs, user } = body
+    const { query, conversation_id, inputs } = body
 
     if (!query && conversation_id) {
       return NextResponse.json(
@@ -31,7 +40,7 @@ export async function POST(request: NextRequest) {
         query: query ?? "",
         response_mode: "streaming",
         conversation_id: conversation_id ?? "",
-        user: user ?? "guest",
+        user: session.email,
       }),
     })
 
