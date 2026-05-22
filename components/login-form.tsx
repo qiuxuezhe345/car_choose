@@ -1,22 +1,29 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Loader2, Lock, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 interface LoginFormProps {
+  initialMode?: "login" | "signup"
   onSuccess: (email: string) => void
 }
 
-export default function LoginForm({ onSuccess }: LoginFormProps) {
-  const [mode, setMode] = useState<"login" | "signup">("login")
+export default function LoginForm({ initialMode = "login", onSuccess }: LoginFormProps) {
+  const [mode, setMode] = useState<"login" | "signup">(initialMode)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    setMode(initialMode)
+    setError("")
+    setNotice("")
+  }, [initialMode])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -60,7 +67,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
         <h3 className="text-2xl font-semibold text-white">
           {mode === "login" ? "登录后使用 AI 选车助手" : "注册 AI 选车助手账号"}
         </h3>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-zinc-400">
           Agent 推荐能力仅对登录用户开放，请使用邮箱继续。
         </p>
       </div>
@@ -73,7 +80,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
           id="agent-email"
           type="email"
           autoComplete="email"
-          className="border-white/10 bg-white/5 text-white placeholder:text-gray-500 focus:border-green-500 focus:ring-green-500/20"
+          className="border-white/10 bg-white/5 text-white placeholder:text-zinc-500 focus:border-green-500 focus:ring-green-500/20"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="name@example.com"
@@ -89,7 +96,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
           id="agent-password"
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
-          className="border-white/10 bg-white/5 text-white placeholder:text-gray-500 focus:border-green-500 focus:ring-green-500/20"
+          className="border-white/10 bg-white/5 text-white placeholder:text-zinc-500 focus:border-green-500 focus:ring-green-500/20"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="请输入至少 6 位密码"
@@ -107,12 +114,12 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
         className="w-full rounded-full bg-gradient-to-r from-green-600 to-blue-600 py-6 text-white hover:from-green-700 hover:to-blue-700"
       >
         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        {mode === "login" ? "登录并开始选车" : "注册账号"}
+        {mode === "login" ? "登录" : "注册账号"}
       </Button>
 
       <button
         type="button"
-        className="text-sm text-gray-400 transition-colors hover:text-green-300"
+        className="text-sm text-zinc-400 transition-colors hover:text-green-300"
         onClick={() => {
           setMode((current) => (current === "login" ? "signup" : "login"))
           setError("")

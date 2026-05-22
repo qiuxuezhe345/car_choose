@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import PulsingBorderShader from "./components/pulsing-border-shader"
 import * as Dialog from "@radix-ui/react-dialog"
-import { ArrowRight, LogOut, X, Zap } from "lucide-react"
+import { ArrowRight, LogIn, LogOut, UserPlus, X, Zap } from "lucide-react"
 import DynamicForm from "./components/dynamic-form"
 import ChatPage from "./components/chat-page"
 import LoginForm from "./components/login-form"
@@ -13,9 +13,33 @@ type DialogStep = "login" | "form" | "chat"
 
 export default function Component() {
   const [open, setOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login")
   const [step, setStep] = useState<DialogStep>("login")
   const [formValues, setFormValues] = useState<Record<string, string>>({})
   const [userEmail, setUserEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadUser() {
+      try {
+        const res = await fetch("/api/auth/me")
+        const data = await res.json().catch(() => null)
+        if (active && res.ok && data?.user?.email) {
+          setUserEmail(data.user.email)
+          setStep("form")
+        }
+      } catch {
+        // Keep the logged-out state when session lookup fails.
+      }
+    }
+
+    loadUser()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const handleFormComplete = useCallback(
     (values: Record<string, string>) => {
@@ -54,20 +78,66 @@ export default function Component() {
 
   const handleLoginSuccess = useCallback((email: string) => {
     setUserEmail(email)
+    setAuthOpen(false)
     setStep("form")
   }, [])
 
   const handleLogout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" })
     setUserEmail(null)
+    setAuthOpen(false)
     setStep("login")
     setFormValues({})
   }, [])
 
+  const openAuthDialog = useCallback((mode: "login" | "signup") => {
+    setAuthMode(mode)
+    setAuthOpen(true)
+  }, [])
+
   return (
-    <div className="bg-black text-white overflow-hidden">
+    <div className="relative overflow-hidden bg-black text-white">
       {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 via-black to-blue-900/20" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-green-900/20 via-black to-blue-900/20" />
+
+      <div className="absolute right-4 top-4 z-20 flex items-center gap-3 sm:right-8 sm:top-6">
+        {userEmail ? (
+          <>
+            <span className="hidden max-w-[220px] truncate rounded-full border border-white/10 bg-black/50 px-4 py-2 text-sm text-zinc-200 backdrop-blur sm:inline">
+              {userEmail}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLogout}
+              className="rounded-full border-white/20 bg-black/50 text-white backdrop-blur hover:bg-white/10"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              退出
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => openAuthDialog("login")}
+              className="rounded-full border-white/20 bg-black/50 text-white backdrop-blur hover:bg-white/10"
+            >
+              <LogIn className="mr-2 h-4 w-4" />
+              登录
+            </Button>
+            <Button
+              type="button"
+              onClick={() => openAuthDialog("signup")}
+              className="rounded-full bg-gradient-to-r from-green-600 to-blue-600 text-white hover:from-green-700 hover:to-blue-700"
+            >
+              <UserPlus className="mr-2 h-4 w-4" />
+              注册
+            </Button>
+          </>
+        )}
+      </div>
 
       {/* Hero content */}
       <div className="relative z-10 container mx-auto px-4 py-16">
@@ -173,7 +243,7 @@ export default function Component() {
           <div className="flex justify-center lg:justify-end">
             <div className="relative">
               {/* Glow effect behind the shader */}
-              <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 blur-3xl scale-110" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 blur-3xl scale-110" />
 
               {/* Main shader component */}
               <div className="relative">
@@ -199,7 +269,31 @@ export default function Component() {
       </div>
 
       {/* Bottom gradient fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black to-transparent" />
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black to-transparent" />
+
+      <Dialog.Root open={authOpen} onOpenChange={setAuthOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl focus:outline-none">
+            <Dialog.Title className="sr-only">
+              {authMode === "login" ? "登录" : "注册"}
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              使用邮箱登录或注册账号。
+            </Dialog.Description>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="关闭"
+                className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black text-white transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-green-400"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </Dialog.Close>
+            <LoginForm initialMode={authMode} onSuccess={handleLoginSuccess} />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   )
 }
